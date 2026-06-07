@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ReelsCraft — Instagram Reels Editor</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #0a0a0a;
+    --white: #f5f2ee;
+    --accent: #ff4d1c;
+    --accent2: #ffb800;
+    --gray: #1a1a1a;
+    --gray2: #2a2a2a;
+    --muted: #888;
+    --font-display: 'Syne', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: var(--font-body);
+    font-weight: 400;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* Custom cursor */
+  .cursor {
+    width: 12px; height: 12px;
+    background: var(--accent);
+    border-radius: 50%;
+    position: fixed;
+    pointer-events: none;
+    z-index: 9999;
+    transition: transform 0.1s ease;
+    mix-blend-mode: difference;
+  }
+  .cursor-ring {
+    width: 36px; height: 36px;
+    border: 1px solid rgba(255,77,28,0.5);
+    border-radius: 50%;
+    position: fixed;
+    pointer-events: none;
+    z-index: 9998;
+    transition: all 0.15s ease;
+  }
+
+  /* Nav */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.5rem 3rem;
+    background: rgba(10,10,10,0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  .nav-logo {
+    font-family: var(--font-display);
+    font-weight: 800; font-size: 1.1rem;
+    letter-spacing: -0.02em;
+    color: var(--white);
+    text-decoration: none;
+  }
+  .nav-logo span { color: var(--accent); }
+  .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+  .nav-links a {
+    font-size: 0.85rem; font-weight: 500;
+    color: var(--muted); text-decoration: none;
+    letter-spacing: 0.05em; text-transform: uppercase;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--white); }
+  .nav-cta {
+    background: var(--accent); color: var(--white);
+    padding: 0.6rem 1.4rem; border-radius: 2px;
+    font-size: 0.8rem; font-weight: 600;
+    text-decoration: none; letter-spacing: 0.05em;
+    text-transform: uppercase;
+    transition: background 0.2s, transform 0.2s;
+  }
+  .nav-cta:hover { background: #e03d0e; transform: translateY(-1px); }
+
+  /* Hero */
+  .hero {
+    min-height: 100vh;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    padding: 0 3rem 5rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-bg {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 60% 50% at 70% 40%, rgba(255,77,28,0.12) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 40% at 20% 70%, rgba(255,184,0,0.06) 0%, transparent 50%);
+  }
+  .hero-noise {
+    position: absolute; inset: 0; opacity: 0.03;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  }
+  .hero-tag {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(255,77,28,0.1); border: 1px solid rgba(255,77,28,0.3);
+    padding: 0.4rem 1rem; border-radius: 2px;
+    font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 1.5rem;
+    animation: fadeUp 0.8s ease both;
+  }
+  .hero-tag::before {
+    content: ''; width: 6px; height: 6px; background: var(--accent);
+    border-radius: 50%; animation: pulse 1.5s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.3)} }
+
+  .hero h1 {
+    font-family: var(--font-display);
+    font-size: clamp(3.5rem, 8vw, 7rem);
+    font-weight: 800; line-height: 0.95;
+    letter-spacing: -0.04em;
+    animation: fadeUp 0.8s ease 0.1s both;
+  }
+  .hero h1 em { font-style: italic; color: var(--accent); }
+  .hero-sub {
+    font-size: 1.1rem; color: var(--muted); max-width: 500px;
+    margin-top: 1.5rem; line-height: 1.7;
+    animation: fadeUp 0.8s ease 0.2s both;
+  }
+  .hero-actions {
+    display: flex; gap: 1rem; align-items: center;
+    margin-top: 2.5rem;
+    animation: fadeUp 0.8s ease 0.3s both;
+  }
+  .btn-primary {
+    background: var(--accent); color: var(--white);
+    padding: 0.9rem 2rem; font-family: var(--font-display);
+    font-size: 0.9rem; font-weight: 700; letter-spacing: 0.02em;
+    text-decoration: none; border-radius: 2px;
+    transition: all 0.2s; display: inline-block;
+  }
+  .btn-primary:hover { background: #e03d0e; transform: translateY(-2px); }
+  .btn-ghost {
+    color: var(--muted); font-size: 0.85rem;
+    text-decoration: none; display: flex; align-items: center; gap: 8px;
+    transition: color 0.2s;
+  }
+  .btn-ghost:hover { color: var(--white); }
+  .btn-ghost svg { transition: transform 0.2s; }
+  .btn-ghost:hover svg { transform: translateX(4px); }
+
+  .hero-scroll {
+    position: absolute; bottom: 2rem; right: 3rem;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    animation: fadeUp 0.8s ease 0.5s both;
+  }
+  .hero-scroll span { font-size: 0.7rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); writing-mode: vertical-rl; }
+  .scroll-line { width: 1px; height: 60px; background: linear-gradient(to bottom, var(--muted), transparent); }
+
+  /* Stats bar */
+  .stats {
+    background: var(--gray);
+    border-top: 1px solid rgba(255,255,255,0.06);
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    padding: 2rem 3rem;
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 2rem;
+  }
+  .stat { text-align: center; }
+  .stat-num {
+    font-family: var(--font-display); font-size: 2rem; font-weight: 800;
+    color: var(--white); letter-spacing: -0.03em;
+  }
+  .stat-num span { color: var(--accent); }
+  .stat-label { font-size: 0.8rem; color: var(--muted); margin-top: 4px; letter-spacing: 0.05em; }
+
+  /* Section commons */
+  section { padding: 6rem 3rem; }
+  .section-eyebrow {
+    font-size: 0.75rem; letter-spacing: 0.15em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 1rem; font-weight: 500;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-eyebrow::before { content: ''; display: block; width: 30px; height: 1px; background: var(--accent); }
+  .section-title {
+    font-family: var(--font-display); font-size: clamp(2rem, 4vw, 3.2rem);
+    font-weight: 800; line-height: 1.05; letter-spacing: -0.03em;
+    max-width: 700px;
+  }
+
+  /* Services */
+  .services { background: var(--gray); }
+  .services-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 1px; background: rgba(255,255,255,0.06);
+    margin-top: 3.5rem; border: 1px solid rgba(255,255,255,0.06);
+  }
+  .service-card {
+    background: var(--gray);
+    padding: 2rem 1.8rem;
+    transition: background 0.2s;
+    position: relative; overflow: hidden;
+  }
+  .service-card::after {
+    content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px;
+    background: var(--accent); transform: scaleX(0); transition: transform 0.3s;
+    transform-origin: left;
+  }
+  .service-card:hover { background: var(--gray2); }
+  .service-card:hover::after { transform: scaleX(1); }
+  .service-icon {
+    width: 44px; height: 44px;
+    background: rgba(255,77,28,0.1); border: 1px solid rgba(255,77,28,0.2);
+    border-radius: 4px; display: flex; align-items: center; justify-content: center;
+    margin-bottom: 1.2rem; font-size: 1.3rem;
+  }
+  .service-card h3 {
+    font-family: var(--font-display); font-size: 1.05rem; font-weight: 700;
+    margin-bottom: 0.6rem; letter-spacing: -0.01em;
+  }
+  .service-card p { font-size: 0.88rem; color: var(--muted); line-height: 1.65; }
+  .service-price {
+    margin-top: 1.2rem; font-size: 0.8rem; font-weight: 500;
+    color: var(--accent2); letter-spacing: 0.03em;
+  }
+
+  /* How it works */
+  .process-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 2rem; margin-top: 3.5rem;
+  }
+  .process-step { position: relative; }
+  .process-step::after {
+    content: '→'; position: absolute; top: 1.2rem; right: -1rem;
+    color: rgba(255,255,255,0.1); font-size: 1.2rem;
+  }
+  .process-step:last-child::after { display: none; }
+  .process-num {
+    font-family: var(--font-display); font-size: 3rem; font-weight: 800;
+    color: rgba(255,77,28,0.15); line-height: 1; margin-bottom: 1rem;
+    letter-spacing: -0.04em;
+  }
+  .process-step h4 {
+    font-family: var(--font-display); font-size: 1rem; font-weight: 700;
+    margin-bottom: 0.5rem;
+  }
+  .process-step p { font-size: 0.85rem; color: var(--muted); line-height: 1.6; }
+
+  /* Pricing */
+  .pricing { background: var(--gray); }
+  .pricing-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr);
+    gap: 1rem; margin-top: 3.5rem;
+  }
+  .price-card {
+    background: var(--black); border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 4px; padding: 1.8rem 1.5rem;
+    position: relative; transition: border-color 0.2s, transform 0.2s;
+  }
+  .price-card:hover { border-color: rgba(255,77,28,0.4); transform: translateY(-4px); }
+  .price-card.featured {
+    border-color: var(--accent); background: rgba(255,77,28,0.05);
+  }
+  .price-card.featured::before {
+    content: 'Most popular';
+    position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
+    background: var(--accent); color: var(--white);
+    font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 3px 12px; border-radius: 2px; white-space: nowrap;
+  }
+  .price-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+  .price-amount {
+    font-family: var(--font-display); font-size: 2.2rem; font-weight: 800;
+    letter-spacing: -0.03em; margin: 0.6rem 0 0.3rem;
+  }
+  .price-amount span { font-size: 1rem; color: var(--muted); font-weight: 400; }
+  .price-desc { font-size: 0.82rem; color: var(--muted); line-height: 1.5; margin-bottom: 1.2rem; }
+  .price-features { list-style: none; }
+  .price-features li {
+    font-size: 0.82rem; color: var(--muted); padding: 0.35rem 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .price-features li::before { content: '✓'; color: var(--accent); font-weight: 700; font-size: 0.75rem; }
+
+  /* Pitch DM section */
+  .pitch { position: relative; overflow: hidden; }
+  .pitch-inner {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 5rem; align-items: start;
+  }
+  .dm-mockup {
+    background: var(--gray); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px; padding: 1.5rem;
+    font-size: 0.88rem;
+  }
+  .dm-header {
+    display: flex; align-items: center; gap: 10px;
+    padding-bottom: 1rem; margin-bottom: 1rem;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+  }
+  .dm-avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: linear-gradient(135deg, #ff4d1c, #ffb800);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 0.8rem; color: white;
+  }
+  .dm-name { font-weight: 600; font-size: 0.88rem; }
+  .dm-handle { font-size: 0.75rem; color: var(--muted); }
+  .dm-bubble {
+    background: rgba(255,255,255,0.04); border-radius: 12px 12px 12px 0;
+    padding: 1rem 1.1rem; line-height: 1.65; color: #ccc; font-size: 0.85rem;
+    margin-bottom: 0.5rem;
+  }
+  .dm-bubble .highlight { color: var(--accent2); font-weight: 500; }
+  .dm-time { font-size: 0.7rem; color: var(--muted); padding-left: 4px; margin-bottom: 1rem; }
+  .dm-reply {
+    background: var(--accent); border-radius: 12px 12px 0 12px;
+    padding: 0.7rem 1rem; font-size: 0.82rem; color: white; text-align: right;
+    display: flex; justify-content: flex-end;
+  }
+
+  .tips-list { list-style: none; margin-top: 2rem; }
+  .tips-list li {
+    display: flex; gap: 12px; align-items: flex-start;
+    padding: 1rem 0; border-bottom: 1px solid rgba(255,255,255,0.06);
+    font-size: 0.88rem; line-height: 1.6;
+  }
+  .tips-list li:last-child { border-bottom: none; }
+  .tip-num {
+    min-width: 24px; height: 24px; background: rgba(255,77,28,0.12);
+    color: var(--accent); border-radius: 2px;
+    font-size: 0.7rem; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    margin-top: 1px; letter-spacing: 0.05em;
+  }
+  .tip-text strong { color: var(--white); display: block; margin-bottom: 2px; font-weight: 500; }
+  .tip-text span { color: var(--muted); }
+
+  /* Do/dont */
+  .dodont { background: var(--gray); }
+  .dodont-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 2rem; margin-top: 3rem;
+  }
+  .do-box, .dont-box {
+    border-radius: 4px; padding: 2rem;
+  }
+  .do-box { background: rgba(0,200,100,0.05); border: 1px solid rgba(0,200,100,0.15); }
+  .dont-box { background: rgba(255,50,50,0.05); border: 1px solid rgba(255,50,50,0.15); }
+  .box-title {
+    font-family: var(--font-display); font-size: 0.85rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 1.2rem;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .do-box .box-title { color: #4dff99; }
+  .dont-box .box-title { color: #ff6b6b; }
+  .box-list { list-style: none; }
+  .box-list li {
+    font-size: 0.88rem; color: #aaa; padding: 0.45rem 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    display: flex; gap: 10px; align-items: flex-start; line-height: 1.5;
+  }
+  .box-list li:last-child { border-bottom: none; }
+  .do-box .box-list li::before { content: '✓'; color: #4dff99; font-weight: 700; font-size: 0.8rem; margin-top: 1px; }
+  .dont-box .box-list li::before { content: '✗'; color: #ff6b6b; font-weight: 700; font-size: 0.8rem; margin-top: 1px; }
+
+  /* CTA */
+  .cta-section {
+    text-align: center; padding: 7rem 3rem;
+    background: var(--black); position: relative; overflow: hidden;
+  }
+  .cta-glow {
+    position: absolute; width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(255,77,28,0.12) 0%, transparent 60%);
+    top: 50%; left: 50%; transform: translate(-50%,-50%);
+    pointer-events: none;
+  }
+  .cta-section h2 {
+    font-family: var(--font-display); font-size: clamp(2.5rem, 5vw, 4rem);
+    font-weight: 800; letter-spacing: -0.04em; line-height: 1;
+    margin-bottom: 1.2rem; position: relative;
+  }
+  .cta-section p { color: var(--muted); font-size: 1rem; margin-bottom: 2.5rem; position: relative; }
+  .cta-btns { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; position: relative; }
+  .btn-lg {
+    background: var(--accent); color: white;
+    padding: 1rem 2.5rem; font-family: var(--font-display);
+    font-size: 1rem; font-weight: 700; text-decoration: none;
+    border-radius: 2px; transition: all 0.2s; letter-spacing: 0.02em;
+  }
+  .btn-lg:hover { background: #e03d0e; transform: translateY(-2px); }
+  .btn-outline {
+    border: 1px solid rgba(255,255,255,0.15); color: var(--white);
+    padding: 1rem 2.5rem; font-family: var(--font-display);
+    font-size: 1rem; font-weight: 700; text-decoration: none;
+    border-radius: 2px; transition: all 0.2s;
+  }
+  .btn-outline:hover { border-color: rgba(255,255,255,0.4); }
+
+  /* Footer */
+  footer {
+    background: var(--gray); border-top: 1px solid rgba(255,255,255,0.06);
+    padding: 2rem 3rem; display: flex; align-items: center; justify-content: space-between;
+  }
+  footer p { font-size: 0.8rem; color: var(--muted); }
+  .footer-logo { font-family: var(--font-display); font-weight: 800; font-size: 1rem; }
+  .footer-logo span { color: var(--accent); }
+
+  /* Animations */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .reveal {
+    opacity: 0; transform: translateY(24px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  /* Mobile */
+  @media (max-width: 768px) {
+    nav { padding: 1rem 1.5rem; }
+    .nav-links { display: none; }
+    .hero { padding: 0 1.5rem 4rem; }
+    section { padding: 4rem 1.5rem; }
+    .stats { grid-template-columns: repeat(2,1fr); padding: 2rem 1.5rem; }
+    .services-grid { grid-template-columns: 1fr; }
+    .process-grid { grid-template-columns: 1fr 1fr; }
+    .pricing-grid { grid-template-columns: 1fr 1fr; }
+    .pitch-inner { grid-template-columns: 1fr; gap: 2.5rem; }
+    .dodont-grid { grid-template-columns: 1fr; }
+    footer { flex-direction: column; gap: 0.5rem; text-align: center; }
+    body { cursor: auto; }
+    .cursor, .cursor-ring { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- Nav -->
+<nav>
+  <a href="#" class="nav-logo">Reels<span>Craft</span></a>
+  <ul class="nav-links">
+    <li><a href="#services">Services</a></li>
+    <li><a href="#process">Process</a></li>
+    <li><a href="#pricing">Pricing</a></li>
+    <li><a href="#pitch">Get Started</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+  <a href="#pricing" class="nav-cta">Hire Me</a>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-noise"></div>
+  <div class="hero-tag">Available for work · Instagram Reels Editor</div>
+  <h1>I edit Reels<br>that <em>stop</em> the<br>scroll.</h1>
+  <p class="hero-sub">Professional video editing for Instagram creators & brands. Transitions, music sync, colour grading, captions — everything your content needs to grow.</p>
+  <div class="hero-actions">
+    <a href="#pricing" class="btn-primary">See Packages →</a>
+    <a href="#process" class="btn-ghost">
+      How it works
+      <svg width="16" height="16" fill="none" viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+  </div>
+  <div class="hero-scroll">
+    <div class="scroll-line"></div>
+    <span>Scroll</span>
+  </div>
+</section>
+
+<!-- Stats -->
+<div class="stats">
+  <div class="stat">
+    <div class="stat-num">50<span>+</span></div>
+    <div class="stat-label">Reels Edited</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num">24<span>hr</span></div>
+    <div class="stat-label">Turnaround Time</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num">100<span>%</span></div>
+    <div class="stat-label">Guarantee of Increased Views</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num">100<span>%</span></div>
+    <div class="stat-label">Satisfaction Rate</div>
+  </div>
+</div>
+
+<!-- Services -->
+<section class="services" id="services">
+  <div class="section-eyebrow">What I do</div>
+  <h2 class="section-title reveal">Every edit crafted to perform on the feed.</h2>
+  <div class="services-grid reveal">
+    <div class="service-card">
+      <div class="service-icon">✂️</div>
+      <h3>Cuts & Transitions</h3>
+      <p>Smooth jump cuts, whip pans, glitch transitions — synced perfectly to your audio for maximum impact.</p>
+      <div class="service-price">Included in all packages</div>
+    </div>
+    <div class="service-card">
+      <div class="service-icon">🎵</div>
+      <h3>Music Sync</h3>
+      <p>Cuts and effects hit exactly on the beat. Your Reel will feel alive. This is what gets saves and shares.</p>
+      <div class="service-price">Included in all packages</div>
+    </div>
+    <div class="service-card">
+      <div class="service-icon">🎨</div>
+      <h3>Colour Grading</h3>
+      <p>From cinematic dark tones to bright airy aesthetics — your brand look, consistently applied across every clip.</p>
+      <div class="service-price">From Standard plan</div>
+    </div>
+    <div class="service-card">
+      <div class="service-icon">💬</div>
+      <h3>Animated Captions</h3>
+      <p>Bold, on-brand text that appears at the right moment. Keeps viewers watching and boosts accessibility.</p>
+      <div class="service-price">From Standard plan</div>
+    </div>
+    <div class="service-card">
+      <div class="service-icon">✨</div>
+      <h3>Effects & SFX</h3>
+      <p>Custom sound effects, motion overlays, light leaks, and transitions that make your content unforgettable.</p>
+      <div class="service-price">Premium plan only</div>
+    </div>
+    <div class="service-card">
+      <div class="service-icon">📦</div>
+      <h3>Monthly Retainer</h3>
+      <p>4 Reels per month at a fixed rate. Consistent content, consistent growth. Best value for active creators.</p>
+      <div class="service-price">Best value</div>
+    </div>
+  </div>
+</section>
+
+<!-- Process -->
+<section id="process">
+  <div class="section-eyebrow">How it works</div>
+  <h2 class="section-title reveal">Simple. Fast. No back-and-forth.</h2>
+  <div class="process-grid reveal">
+    <div class="process-step">
+      <div class="process-num">01</div>
+      <h4>You send raw footage</h4>
+      <p>Drop your clips via Google Drive, WeTransfer, or WhatsApp. No fancy setup needed.</p>
+    </div>
+    <div class="process-step">
+      <div class="process-num">02</div>
+      <h4>I edit & craft the Reel</h4>
+      <p>Cuts, music, captions, effects — all done within 24 hours for standard projects.</p>
+    </div>
+    <div class="process-step">
+      <div class="process-num">03</div>
+      <h4>You review & feedback</h4>
+      <p>One revision round included. Tell me what to tweak and I'll turn it around fast.</p>
+    </div>
+    <div class="process-step">
+      <div class="process-num">04</div>
+      <h4>Post & grow</h4>
+      <p>Receive the final file optimised for Instagram. Post it, watch the views come in.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Pricing -->
+<section class="pricing" id="pricing">
+  <div class="section-eyebrow">Pricing</div>
+  <h2 class="section-title reveal">Transparent rates. No surprises.</h2>
+  <div class="pricing-grid reveal">
+    <div class="price-card">
+      <div class="price-label">Basic</div>
+      <div class="price-amount">₹400 <span>/ reel</span></div>
+      <div class="price-desc">Quick cuts + music sync. Under 30 sec.</div>
+      <ul class="price-features">
+        <li>Cuts & jump edits</li>
+        <li>Music sync</li>
+        <li>1 revision</li>
+        <li>Delivery in 24hr</li>
+      </ul>
+    </div>
+    <div class="price-card featured">
+      <div class="price-label">Standard</div>
+      <div class="price-amount">₹800 <span>/ reel</span></div>
+      <div class="price-desc">Full edit with transitions, captions & grade.</div>
+      <ul class="price-features">
+        <li>Everything in Basic</li>
+        <li>Colour grading</li>
+        <li>Animated captions</li>
+        <li>Transitions</li>
+        <li>2 revisions</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- Pitch / DM section -->
+<section class="pitch" id="pitch">
+  <div class="pitch-inner">
+    <div>
+      <div class="section-eyebrow">How to work with me</div>
+      <h2 class="section-title reveal">Just send a DM. That's it.</h2>
+      <ul class="tips-list reveal">
+        <li>
+          <div class="tip-num">01</div>
+          <div class="tip-text">
+            <strong><a href="https://www.instagram.com/ashu_baliyan9624" target="_blank" rel="noopener noreferrer" style="color:var(--accent); text-decoration:none;">Find me on Instagram</a></strong>
+            <span>DM me directly. I reply within a few hours on most days.</span>
+          </div>
+        </li>
+        <li>
+          <div class="tip-num">02</div>
+          <div class="tip-text">
+            <strong>Tell me about your content</strong>
+            <span>Your niche, the vibe you want, and how many Reels you need per month.</span>
+          </div>
+        </li>
+        <li>
+          <div class="tip-num">03</div>
+          <div class="tip-text">
+            <strong>I'll send you examples</strong>
+            <span>Sample edits in your exact niche so you know exactly what you're getting.</span>
+          </div>
+        </li>
+        <li>
+          <div class="tip-num">04</div>
+          <div class="tip-text">
+            <strong>We lock in a package</strong>
+            <span>Pick a plan, send the footage, and I'll deliver your first Reel in 24 hours.</span>
+          </div>
+        </li>
+      </ul>
+    </div>
+    <div>
+      <div style="margin-bottom: 0.8rem; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted);">Sample pitch DM</div>
+      <div class="dm-mockup">
+        <div class="dm-header">
+          <div class="dm-avatar">RC</div>
+          <div>
+            <div class="dm-name">ReelsCraft</div>
+            <div class="dm-handle">@reelscraft · Video Editor</div>
+          </div>
+        </div>
+        <div class="dm-bubble">
+          Hey [Name]! <span class="highlight">loved your recent reel on [specific topic]</span> — the energy is great.<br><br>
+          I'm a video editor who specialises in Instagram Reels — transitions, beat sync, captions, colour grading.<br><br>
+          I'd love to edit a Reel for you. <span class="highlight">My rate starts at ₹500–₹1,500 per Reel</span> depending on complexity. Want me to send some examples? 🎬
+        </div>
+        <div class="dm-time">Delivered · Just now</div>
+        <div class="dm-reply">Sure! Send them over 👀</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Do/Don't -->
+<section class="dodont">
+  <div class="section-eyebrow">Pitch tips</div>
+  <h2 class="section-title reveal">What works. What doesn't.</h2>
+  <div class="dodont-grid reveal">
+    <div class="do-box">
+      <div class="box-title">✓ Do this</div>
+      <ul class="box-list">
+        <li>Mention something specific about their recent content</li>
+        <li>Share your portfolio or sample edits upfront</li>
+        <li>Offer a monthly package for steady income</li>
+        <li>Follow up once after 3–4 days if no reply</li>
+        <li>Keep the DM short — 4 lines max</li>
+        <li>Engage on their posts before pitching</li>
+      </ul>
+    </div>
+    <div class="dont-box">
+      <div class="box-title">✗ Avoid this</div>
+      <ul class="box-list">
+        <li>Sending copy-paste DMs with zero personalisation</li>
+        <li>Pitching in public comments instead of DMs</li>
+        <li>Writing a long paragraph that looks like a template</li>
+        <li>Underselling — know your worth and state your rate</li>
+        <li>Pitching mega-creators (10M+) when starting out</li>
+        <li>Spamming multiple follow-ups in one day</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<!-- Contact -->
+<section id="contact" style="padding:5rem 3rem; background: linear-gradient(180deg, rgba(10,10,10,0.02), transparent);">
+  <div class="section-eyebrow" style="justify-content:center;">Contact</div>
+  <h2 class="section-title" style="text-align:center; margin-bottom:1.2rem;">Let's work together</h2>
+  <p style="text-align:center; color:var(--muted); max-width:700px; margin:0 auto 2rem;">Prefer email? Fill the short form or use the quick email button to open Gmail compose with everything pre-filled.</p>
+
+  <div style="display:grid; grid-template-columns: 1fr 1fr; gap:1.5rem; max-width:1000px; margin:0 auto; align-items:start;">
+    <div style="background:var(--gray); padding:1.6rem; border-radius:6px; border:1px solid rgba(255,255,255,0.04);">
+      <h3 style="margin:0 0 0.6rem; font-family:var(--font-display);">Contact Details</h3>
+      <p style="color:var(--muted); margin:0 0 0.6rem;">Email: <a href="https://mail.google.com/mail/?view=cm&fs=1&to=mr.omkar3471@gmail.com" target="_blank" rel="noopener noreferrer" style="color:var(--accent); text-decoration:none;">mr.omkar3471@gmail.com</a></p>
+      <p style="color:var(--muted); margin:0 0 0.6rem;">Instagram: <a href="https://www.instagram.com/ashu_baliyan9624" target="_blank" rel="noopener noreferrer" style="color:var(--accent); text-decoration:none;">@ashu_baliyan9624</a></p>
+      <p style="color:var(--muted); margin:0;">Response time: <strong style="color:var(--white);">within 24 hours</strong></p>
+    </div>
+
+    <form id="contactForm" style="background:var(--black); padding:1.6rem; border-radius:6px; border:1px solid rgba(255,255,255,0.04);">
+      <div style="margin-bottom:0.8rem;">
+        <label for="ct_name" style="display:block; color:var(--white); font-size:0.85rem; margin-bottom:6px;">Your name</label>
+        <input id="ct_name" type="text" placeholder="Your name" required style="width:100%; padding:0.6rem; border-radius:4px; border:1px solid rgba(255,255,255,0.06); background:rgba(255,255,255,0.02); color:var(--white);">
+      </div>
+      <div style="margin-bottom:0.8rem;">
+        <label for="ct_email" style="display:block; color:var(--white); font-size:0.85rem; margin-bottom:6px;">Your email</label>
+        <input id="ct_email" type="email" placeholder="you@email.com" required style="width:100%; padding:0.6rem; border-radius:4px; border:1px solid rgba(255,255,255,0.06); background:rgba(255,255,255,0.02); color:var(--white);">
+      </div>
+      <div style="margin-bottom:0.8rem;">
+        <label for="ct_subject" style="display:block; color:var(--white); font-size:0.85rem; margin-bottom:6px;">Subject</label>
+        <input id="ct_subject" type="text" placeholder="Quick subject" style="width:100%; padding:0.6rem; border-radius:4px; border:1px solid rgba(255,255,255,0.06); background:rgba(255,255,255,0.02); color:var(--white);">
+      </div>
+      <div style="margin-bottom:0.8rem;">
+        <label for="ct_message" style="display:block; color:var(--white); font-size:0.85rem; margin-bottom:6px;">Message</label>
+        <textarea id="ct_message" placeholder="Tell me what you need (short)" rows="4" style="width:100%; padding:0.6rem; border-radius:4px; border:1px solid rgba(255,255,255,0.06); background:rgba(255,255,255,0.02); color:var(--white);"></textarea>
+      </div>
+      <div style="display:flex; gap:0.6rem;">
+        <button id="ct_send" type="submit" style="background:var(--accent); color:white; padding:0.6rem 1rem; border-radius:4px; border:none; cursor:pointer;">Send via Gmail</button>
+        <a href="https://mail.google.com/mail/?view=cm&fs=1&to=mr.omkar3471@gmail.com" target="_blank" rel="noopener noreferrer" class="btn-outline" style="display:inline-flex; align-items:center; padding:0.55rem 0.9rem;">Open Gmail</a>
+      </div>
+      <p id="ct_status" style="margin-top:8px; color:var(--muted); font-size:0.85rem;"></p>
+    </form>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <div class="cta-glow"></div>
+  <h2>Ready to level up<br>your Reels?</h2>
+  <p>Let's make content that actually grows your account.</p>
+  <div class="cta-btns">
+    <a href="https://mail.google.com/mail/?view=cm&fs=1&to=mr.omkar3471@gmail.com" target="_blank" rel="noopener noreferrer" class="btn-lg">Email Me Now</a>
+    <a href="#pricing" class="btn-outline">View Packages</a>
+  </div>
+</section>
+
+<!-- Feedback Display Section -->
+<section style="background: var(--black); padding: 5rem 3rem;">
+  <div class="section-eyebrow" style="justify-content: center;">Client Feedback</div>
+  <h2 class="section-title" style="max-width: 100%; margin: 0 auto 3rem; text-align: center;">What people are saying</h2>
+  <div id="feedbackGrid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem; max-width: 1200px; margin: 0 auto;">
+    <!-- Feedback Card 1 -->
+    <div style="background: var(--gray); border: 1px solid rgba(255,255,255,0.07); border-radius: 4px; padding: 2rem;">
+      <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 1rem;">
+        <div style="width: 40px; height: 40px; background: linear-gradient(135deg, #ff4d1c, #ffb800); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 0.9rem;">SC</div>
+        <div>
+          <div style="font-weight: 600; color: var(--white); font-size: 0.9rem;">Samantha Chen</div>
+          <div style="font-size: 0.75rem; color: var(--muted);">Fashion Creator</div>
+        </div>
+      </div>
+      <p style="color: #ccc; font-size: 0.85rem; line-height: 1.6; margin: 0;">
+        "The editing quality is insane. My reels went from 200 views to 2K+ in just one week. Highly recommend!"
+      </p>
+    </div>
+    
+    <!-- Feedback Card 2 -->
+    <div style="background: var(--gray); border: 1px solid rgba(255,255,255,0.07); border-radius: 4px; padding: 2rem;">
+      <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 1rem;">
+        <div style="width: 40px; height: 40px; background: linear-gradient(135deg, #ffb800, #ff4d1c); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 0.9rem;">MK</div>
+        <div>
+          <div style="font-weight: 600; color: var(--white); font-size: 0.9rem;">Mihir Kapoor</div>
+          <div style="font-size: 0.75rem; color: var(--muted);">Tech Influencer</div>
+        </div>
+      </div>
+      <p style="color: #ccc; font-size: 0.85rem; line-height: 1.6; margin: 0;">
+        "Best decision ever. Fast turnaround, great communication, and the edits make my content pop. 10/10"
+      </p>
+    </div>
+    
+    <!-- Feedback Card 3 -->
+    <div style="background: var(--gray); border: 1px solid rgba(255,255,255,0.07); border-radius: 4px; padding: 2rem;">
+      <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 1rem;">
+        <div style="width: 40px; height: 40px; background: linear-gradient(135deg, #ff4d1c, #ffb800); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 0.9rem;">PP</div>
+        <div>
+          <div style="font-weight: 600; color: var(--white); font-size: 0.9rem;">Priya Patel</div>
+          <div style="font-size: 0.75rem; color: var(--muted);">Beauty Brand</div>
+        </div>
+      </div>
+      <p style="color: #ccc; font-size: 0.85rem; line-height: 1.6; margin: 0;">
+        "Professional, reliable, and super creative. My engagement doubled after using their editing service."
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- Feedback Section -->
+<section style="background: var(--gray); padding: 5rem 3rem; text-align: center;">
+  <div class="section-eyebrow" style="justify-content: center;">Your Feedback</div>
+  <h2 class="section-title" style="max-width: 100%; margin: 0 auto 2rem;">Help us improve — Share your experience</h2>
+  <form id="feedbackForm" style="max-width: 600px; margin: 0 auto; background: var(--black); border: 1px solid rgba(255,255,255,0.07); border-radius: 4px; padding: 2rem;">
+    <div style="margin-bottom: 1.5rem; text-align: left;">
+      <label for="fb_name" style="display: block; font-size: 0.85rem; font-weight: 500; margin-bottom: 0.5rem; color: var(--white);">Name</label>
+      <input id="fb_name" type="text" placeholder="Your name" required style="width: 100%; padding: 0.75rem; border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; background: rgba(255,255,255,0.03); color: var(--white); font-family: var(--font-body); font-size: 0.9rem;" />
+    </div>
+    <div style="margin-bottom: 1.5rem; text-align: left;">
+      <label for="fb_email" style="display: block; font-size: 0.85rem; font-weight: 500; margin-bottom: 0.5rem; color: var(--white);">Email</label>
+      <input id="fb_email" type="email" placeholder="Your email" required style="width: 100%; padding: 0.75rem; border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; background: rgba(255,255,255,0.03); color: var(--white); font-family: var(--font-body); font-size: 0.9rem;" />
+    </div>
+    <div style="margin-bottom: 1.5rem; text-align: left;">
+      <label for="fb_message" style="display: block; font-size: 0.85rem; font-weight: 500; margin-bottom: 0.5rem; color: var(--white);">Your Feedback</label>
+      <textarea id="fb_message" placeholder="Tell us what you think..." required style="width: 100%; padding: 0.75rem; border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; background: rgba(255,255,255,0.03); color: var(--white); font-family: var(--font-body); font-size: 0.9rem; min-height: 120px; resize: vertical;"></textarea>
+    </div>
+    <button id="fb_submit" type="submit" style="background: var(--accent); color: white; padding: 0.9rem 2rem; font-family: var(--font-display); font-size: 0.9rem; font-weight: 700; border: none; border-radius: 2px; cursor: pointer; transition: background 0.2s; width: 100%;">Submit Feedback</button>
+    <p id="fb_status" style="font-size:0.85rem; color:var(--muted); margin-top:8px;"></p>
+  </form>
+</section>
+
+<!-- Footer -->
+<footer>
+  <div class="footer-logo">Reels<span>Craft</span></div>
+  <p>Instagram Reels Editor · Available for work</p>
+  <p style="font-size:0.9rem; margin:0.25rem 0 0;">
+    <a href="https://www.instagram.com/ashu_baliyan9624" target="_blank" rel="noopener noreferrer" style="color:var(--accent); text-decoration:none; margin-right:12px;">Follow me on Instagram</a>
+  </p>
+  <p style="font-size:0.9rem; margin:4px 0 0;">
+    <a href="http://www.youtube.com/@ashueditz_0102" target="_blank" rel="noopener noreferrer" style="color:var(--accent); text-decoration:none;">Watch my work on YouTube</a>
+  </p>
+  <p style="font-size:0.75rem; color: var(--muted); margin-top:6px;">© 2026 ReelsCraft. All rights reserved.</p>
+</footer>
+
+<script>
+  // Custom cursor
+  const cursor = document.getElementById('cursor');
+  const ring = document.getElementById('cursorRing');
+  let mx = 0, my = 0, rx = 0, ry = 0;
+  document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+  function animCursor() {
+    cursor.style.left = (mx - 6) + 'px';
+    cursor.style.top = (my - 6) + 'px';
+    rx += (mx - rx) * 0.12;
+    ry += (my - ry) * 0.12;
+    ring.style.left = (rx - 18) + 'px';
+    ring.style.top = (ry - 18) + 'px';
+    requestAnimationFrame(animCursor);
+  }
+  animCursor();
+  document.querySelectorAll('a, button').forEach(el => {
+    el.addEventListener('mouseenter', () => cursor.style.transform = 'scale(2)');
+    el.addEventListener('mouseleave', () => cursor.style.transform = 'scale(1)');
+  });
+
+  // Scroll reveal
+  const reveals = document.querySelectorAll('.reveal');
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach((e, i) => {
+      if (e.isIntersecting) {
+        setTimeout(() => e.target.classList.add('visible'), i * 80);
+        obs.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.1 });
+  reveals.forEach(el => obs.observe(el));
+
+  // Stagger service cards
+  document.querySelectorAll('.service-card').forEach((c, i) => {
+    c.style.transitionDelay = (i * 60) + 'ms';
+  });
+
+  // Feedback handling (store in localStorage and render immediately)
+  const FEEDBACK_KEY = 'reelscraft_feedbacks_v1';
+
+  function getStoredFeedbacks() {
+    try {
+      const raw = localStorage.getItem(FEEDBACK_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch (e) { return []; }
+  }
+
+  function storeFeedback(feedback) {
+    const list = getStoredFeedbacks();
+    list.unshift(feedback);
+    localStorage.setItem(FEEDBACK_KEY, JSON.stringify(list));
+  }
+
+  function initials(name) {
+    if (!name) return '';
+    return name.split(' ').map(n => n[0]).slice(0,2).join('').toUpperCase();
+  }
+
+  function createFeedbackCard(feedback) {
+    const wrap = document.createElement('div');
+    wrap.style.background = 'var(--gray)';
+    wrap.style.border = '1px solid rgba(255,255,255,0.07)';
+    wrap.style.borderRadius = '4px';
+    wrap.style.padding = '2rem';
+
+    const header = document.createElement('div');
+    header.style.display = 'flex';
+    header.style.alignItems = 'center';
+    header.style.gap = '12px';
+    header.style.marginBottom = '1rem';
+
+    const avatar = document.createElement('div');
+    avatar.style.width = '40px';
+    avatar.style.height = '40px';
+    avatar.style.borderRadius = '50%';
+    avatar.style.display = 'flex';
+    avatar.style.alignItems = 'center';
+    avatar.style.justifyContent = 'center';
+    avatar.style.color = 'white';
+    avatar.style.fontWeight = '700';
+    avatar.style.fontSize = '0.9rem';
+    avatar.style.background = 'linear-gradient(135deg, #ff4d1c, #ffb800)';
+    avatar.textContent = initials(feedback.name || 'U');
+
+    const info = document.createElement('div');
+    const nameEl = document.createElement('div');
+    nameEl.style.fontWeight = '600';
+    nameEl.style.color = 'var(--white)';
+    nameEl.style.fontSize = '0.9rem';
+    nameEl.textContent = feedback.name || 'Anonymous';
+    const roleEl = document.createElement('div');
+    roleEl.style.fontSize = '0.75rem';
+    roleEl.style.color = 'var(--muted)';
+    roleEl.textContent = feedback.role || '';
+
+    info.appendChild(nameEl);
+    info.appendChild(roleEl);
+    header.appendChild(avatar);
+    header.appendChild(info);
+
+    const msg = document.createElement('p');
+    msg.style.color = '#ccc';
+    msg.style.fontSize = '0.85rem';
+    msg.style.lineHeight = '1.6';
+    msg.style.margin = '0';
+    msg.textContent = feedback.message || '';
+
+    wrap.appendChild(header);
+    wrap.appendChild(msg);
+    return wrap;
+  }
+
+  function renderAllFeedbacks() {
+    const grid = document.getElementById('feedbackGrid');
+    if (!grid) return;
+    grid.innerHTML = grid.innerHTML; // preserve existing sample cards
+    const stored = getStoredFeedbacks();
+    stored.forEach(fb => {
+      const card = createFeedbackCard(fb);
+      grid.prepend(card);
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    renderAllFeedbacks();
+
+    const form = document.getElementById('feedbackForm');
+    if (!form) return;
+    const status = document.getElementById('fb_status');
+
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+      const name = document.getElementById('fb_name').value.trim();
+      const email = document.getElementById('fb_email').value.trim();
+      const message = document.getElementById('fb_message').value.trim();
+      if (!name || !email || !message) {
+        if (status) status.textContent = 'Please fill all fields.';
+        return;
+      }
+
+      const fb = { name, email, message, role: '' , date: new Date().toISOString() };
+      // store and render immediately
+      storeFeedback(fb);
+      const grid = document.getElementById('feedbackGrid');
+      const card = createFeedbackCard(fb);
+      if (grid) grid.prepend(card);
+
+      form.reset();
+      if (status) {
+        status.style.color = 'var(--accent2)';
+        status.textContent = 'Thanks — your feedback is shown above.';
+        setTimeout(() => { status.textContent = ''; }, 3000);
+      }
+    });
+
+    // Contact form: open Gmail compose with prefilled fields
+    const contactForm = document.getElementById('contactForm');
+    if (contactForm) {
+      const contactStatus = document.getElementById('ct_status');
+      contactForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        const name = document.getElementById('ct_name').value.trim();
+        const email = document.getElementById('ct_email').value.trim();
+        const subject = document.getElementById('ct_subject').value.trim() || 'ReelsCraft enquiry';
+        const message = document.getElementById('ct_message').value.trim();
+        if (!name || !email || !message) {
+          if (contactStatus) contactStatus.textContent = 'Please fill name, email and message.';
+          return;
+        }
+        const body = encodeURIComponent(`Name: ${name}\nEmail: ${email}\n\n${message}`);
+        const to = encodeURIComponent('mr.omkar3471@gmail.com');
+        const su = encodeURIComponent(subject);
+        const url = `https://mail.google.com/mail/?view=cm&fs=1&to=${to}&su=${su}&body=${body}`;
+        window.open(url, '_blank');
+        if (contactStatus) {
+          contactStatus.style.color = 'var(--accent2)';
+          contactStatus.textContent = 'Opening Gmail compose...';
+          setTimeout(() => { contactStatus.textContent = ''; }, 3000);
+        }
+        contactForm.reset();
+      });
+    }
+  });
+</script>
+</body>
+</html>
